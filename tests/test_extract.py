@@ -87,3 +87,16 @@ def test_same_value_rules():
     assert same_value(Kind.TEXT, "Dr. Anna  Schmidt", "dr. anna schmidt")
     assert not same_value(Kind.DATE, "2026-03-04", "2026-03-03")
     assert same_value(Kind.INT, None, None)
+
+
+def test_qa_answer_matching():
+    from eval.qa_eval import is_correct, says_not_found
+    assert is_correct(Kind.AMOUNT, 1583.53, "Der Rechnungsbetrag beträgt 1.583,53 € [1].")
+    assert is_correct(Kind.AMOUNT, 1583.53, "The total is EUR 1,583.53 [1].")
+    assert is_correct(Kind.DATE, "2026-07-03", "You must pay by July 3, 2026 [1].")
+    assert is_correct(Kind.DATE, "2026-07-03", "Bis zum 3. Juli 2026.")
+    assert is_correct(Kind.INT, 3, "The notice period is three months.")
+    assert not is_correct(Kind.INT, 3, "The notice period is 13 weeks.")
+    assert is_correct(Kind.IBAN, "DE89370400440532013000", "IBAN: DE89 3704 0044 0532 0130 00")
+    assert says_not_found("Das Dokument enthält keine Information zur Steuer-ID.")
+    assert not says_not_found("Die Frist endet am 03.07.2026.")

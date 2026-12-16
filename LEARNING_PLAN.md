@@ -37,5 +37,12 @@ The key idea: **the model finds, the code checks.**
 - Try it: `python -m dokument_assistent.extract samples/re_001_scan.pdf`, then `python -m eval.extraction_eval --limit 6`.
 - Exercise: add a check that `ust_idnr` starts with "DE" and has 9 digits, and see it flag a broken value.
 ## Milestone 5: multilingual search and the agent
+- `dokument_assistent/embeddings.py`: `paraphrase-multilingual-MiniLM-L12-v2` puts German and English in one vector space, so an English question can find a German sentence.
+- `dokument_assistent/bm25.py`: keyword search with a German tokenizer (umlauts, codes like "HSt-950/2026" stay whole) and a tiny stemmer. Known gap: compound words. "Kündigungsfrist" does not match "Frist ... Kündigung"; the embeddings and the agent's own query rewriting cover most of it.
+- `dokument_assistent/index.py`: one in-memory index per session (no database on disk: data minimisation). Hybrid = BM25 + vectors merged with Reciprocal Rank Fusion; a multilingual re-ranker is optional.
+- `dokument_assistent/agent.py`: four tools. `get_fields` hands the model the **validated** fact sheet, so key facts come from checked data instead of free text. `add_to_date` does date maths in code. Every passage and field gets an [S#] label for citations.
+- `eval/retrieval_eval.py` (CI, free): Hit@1/Hit@3 for German vs English questions per search mode. Keyword search alone finds **0%** of the answers to English questions; that number is why we need multilingual embeddings.
+- `eval/qa_eval.py` (needs the key): correct answer in any usual format, citation on the right page, and "not in the document" for the trick question.
+- Try it: `python -m dokument_assistent.chat samples/re_001.pdf`
 ## Milestone 6: app and deploy
 ## Milestone 7: portfolio polish

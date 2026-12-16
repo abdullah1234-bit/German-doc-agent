@@ -4,10 +4,11 @@ pytesseract>=0.3     # Python wrapper for the Tesseract OCR program (installed s
 pillow>=10
 rapidfuzz>=3.0      # fast edit distance for the OCR eval
 
-# Schemas and validation
-pydantic>=2.7
+# Validation
 schwifty>=2024.1     # IBAN checksum and parsing
-dateparser>=1.2      # German dates like "3. März 2026"
+
+# Search
+fastembed>=0.7       # multilingual embeddings (ONNX on CPU, no PyTorch)
 
 # Language models (Gemini is the default, Claude optional)
 google-genai>=1.0
