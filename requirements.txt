@@ -19,4 +19,5 @@ faker==40.69.0       # pinned: a new Faker version can change the generated name
 reportlab>=4.2
 numpy>=1.26
 
+streamlit>=1.40
 pytest>=8.0

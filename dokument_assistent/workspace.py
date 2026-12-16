@@ -25,6 +25,7 @@ class DocEntry:
     doc: LoadedDocument
     classification: Classification
     extraction: ExtractionResult | None
+    pdf_bytes: bytes = b""   # kept in memory so the app can show the page a value came from
 
 
 def _slug(name: str) -> str:
@@ -39,6 +40,9 @@ class Workspace:
         self.index = DocumentIndex(embedder)
 
     def add_pdf(self, source: str | Path | bytes, name: str | None = None, extract: bool = True) -> DocEntry:
+        if isinstance(source, (str, Path)):
+            name = name or Path(source).name
+            source = Path(source).read_bytes()
         doc = load_pdf(source, name=name)
         doc_id = base = _slug(doc.name)
         n = 2
@@ -49,7 +53,7 @@ class Workspace:
         if extract and self.llm is not None:
             extraction = extract_fields(doc, self.llm, doc_type=cls.doc_type)
             extraction.classification = cls
-        entry = DocEntry(doc_id, doc, cls, extraction)
+        entry = DocEntry(doc_id, doc, cls, extraction, source)
         self.docs[doc_id] = entry
         self.index.add(doc_id, doc)
         return entry

@@ -45,4 +45,8 @@ The key idea: **the model finds, the code checks.**
 - `eval/qa_eval.py` (needs the key): correct answer in any usual format, citation on the right page, and "not in the document" for the trick question.
 - Try it: `python -m dokument_assistent.chat samples/re_001.pdf`
 ## Milestone 6: app and deploy
+- `app.py`: sidebar to open samples or upload, a fact sheet with a check column (✓ verified, ⚠ warning, – not found), "show where a value comes from" with the highlighted page, and a chat with citations you can expand.
+- Limits per session (documents, pages, questions) protect the free quota of a public demo.
+- `packages.txt` installs Tesseract on Streamlit Cloud; `DEPLOY.md` has the steps.
+- Try it: `streamlit run app.py`
 ## Milestone 7: portfolio polish
