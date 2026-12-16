@@ -1,0 +1,20 @@
+# Reading PDFs and OCR
+pymupdf>=1.25        # text + positions from PDFs, renders pages to images for OCR
+pytesseract>=0.3     # Python wrapper for the Tesseract OCR program (installed separately, see README)
+pillow>=10
+
+# Schemas and validation
+pydantic>=2.7
+schwifty>=2024.1     # IBAN checksum and parsing
+dateparser>=1.2      # German dates like "3. März 2026"
+
+# Language models (Gemini is the default, Claude optional)
+google-genai>=1.0
+anthropic>=2.17
+
+# Synthetic test documents (fictional data only)
+faker==40.69.0       # pinned: a new Faker version can change the generated names, and with them the answer key
+reportlab>=4.2
+numpy>=1.26
+
+pytest>=8.0

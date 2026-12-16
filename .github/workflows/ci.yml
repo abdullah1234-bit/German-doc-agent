@@ -1,0 +1,37 @@
+# Runs on every push and pull request. Free: no API key and no model calls.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Unit tests
+        run: pytest -q
+
+      - name: Build the synthetic eval set (30 documents + scans)
+        run: python -m synth.generate --per-type 10
+
+      - name: Check the committed samples are up to date
+        run: |
+          python -m synth.generate --per-type 2 --out /tmp/samples --seed 7
+          diff samples/gold.jsonl /tmp/samples/gold.jsonl
