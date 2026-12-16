@@ -26,6 +26,16 @@ What to look at:
 - Try it: `python -m dokument_assistent.loaders samples/bb_001_scan.pdf` and `python -m eval.ocr_eval`.
 - Exercise: make the scans worse in `synth/scan.py` (more blur, lower DPI) and watch the numbers drop.
 ## Milestone 4: extraction and validation
+The key idea: **the model finds, the code checks.**
+- `dokument_assistent/extract.py`
+    - `classify()`: keyword scores first ("Rechnungsnummer", "Aktenzeichen", "§"...). On the 60 eval files (digital + scans) the rules alone are 100% right, so no model call is spent on classification. The model is only asked when the rules are unsure.
+    - `extract_fields()`: one call with a JSON schema (Gemini "structured output", Claude "forced tool use"). For each field the model returns the **raw text as printed**, the **page**, and a **verbatim quote**. Field descriptions tell it which of several dates or amounts we mean.
+- `dokument_assistent/validators.py`: parse "1.234,56 €" and "3. März 2026" in code; IBAN checksum; netto + USt = brutto; due date after invoice date; deadline passed. **Grounding**: the quote must really be on the cited page (fuzzy match allows small OCR errors). A wrong page is corrected; a quote that is nowhere in the document gets a warning.
+- `dokument_assistent/llm.py`: one interface for Gemini and Claude, plus a disk cache so reruns cost no quota, plus `FakeLLM` for tests.
+- `tests/test_extract.py`: runs the whole pipeline with a fake "perfect" model built from the answer key. If this passes, any error in the real eval comes from the model, not from our code.
+- `eval/extraction_eval.py`: accuracy per field, digital vs scan, page accuracy, and how many wrong values the validators flagged.
+- Try it: `python -m dokument_assistent.extract samples/re_001_scan.pdf`, then `python -m eval.extraction_eval --limit 6`.
+- Exercise: add a check that `ust_idnr` starts with "DE" and has 9 digits, and see it flag a broken value.
 ## Milestone 5: multilingual search and the agent
 ## Milestone 6: app and deploy
 ## Milestone 7: portfolio polish
