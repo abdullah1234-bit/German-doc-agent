@@ -18,7 +18,13 @@ What to look at:
 - Try it: `python -m synth.generate --per-type 2 --out /tmp/demo` and open the PDFs.
 - Exercise: add a fourth letter type to `behoerdenbrief()` (for example a Kita-Gebührenbescheid) and its questions.
 
-## Milestone 3: reading and OCR (next)
+## Milestone 3: reading and OCR
+- `dokument_assistent/loaders.py`: PyMuPDF reads the text layer. A page with almost no text is a scan, so we render it at 300 dpi and run Tesseract (`deu`). Every page keeps its number and how it was read.
+- `dokument_assistent/cleaning.py`: Unicode NFC, joining hyphenated words, but not "Miet- und Nebenkosten", and repairing "§" that OCR reads as "$" or "8".
+- `eval/ocr_eval.py`: compares OCR of the fake scans with the true text. **Character error rate** (CER) and **quote recall** (how many answer-key sentences OCR reads exactly).
+- Lesson from the numbers: Tesseract's default layout mode split invoice tables into columns ("Nettobetrag:" far away from "2.194,21 €"). CER on invoices was about 25-30%. Switching to `--psm 4` (read each line straight across) brought it under 1%, and overall quote recall rose from 92.6% to 99.6%. Always measure before and after a change.
+- Try it: `python -m dokument_assistent.loaders samples/bb_001_scan.pdf` and `python -m eval.ocr_eval`.
+- Exercise: make the scans worse in `synth/scan.py` (more blur, lower DPI) and watch the numbers drop.
 ## Milestone 4: extraction and validation
 ## Milestone 5: multilingual search and the agent
 ## Milestone 6: app and deploy

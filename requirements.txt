@@ -2,6 +2,7 @@
 pymupdf>=1.25        # text + positions from PDFs, renders pages to images for OCR
 pytesseract>=0.3     # Python wrapper for the Tesseract OCR program (installed separately, see README)
 pillow>=10
+rapidfuzz>=3.0      # fast edit distance for the OCR eval
 
 # Schemas and validation
 pydantic>=2.7
