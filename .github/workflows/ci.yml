@@ -48,8 +48,8 @@ jobs:
       - name: OCR eval (fails above 3% character errors or below 97% of evidence quotes read exactly)
         run: python -m eval.ocr_eval --max-cer 0.03 --min-quote-recall 0.97 --summary "$GITHUB_STEP_SUMMARY"
 
-      - name: Retrieval eval (German and English questions, three search modes)
-        run: python -m eval.retrieval_eval --summary "$GITHUB_STEP_SUMMARY"
+      - name: Retrieval eval (German and English questions; fails if hybrid Hit@3 drops below 85%)
+        run: python -m eval.retrieval_eval --min-hit3 0.85 --summary "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         if: always()

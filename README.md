@@ -78,6 +78,16 @@ OCR on the 30 fake scans (`python -m eval.ocr_eval`, runs in CI on every push):
 
 Tesseract's default page layout mode split invoice tables into separate columns and had a 25-30% error rate on invoices. Reading each line straight across (`--psm 4`) fixed that.
 
+Search inside the right document (`python -m eval.retrieval_eval`, CI): does a top-k passage contain the answer to the test question? 59 German and 40 English questions.
+
+| Search mode | DE Hit@1 | DE Hit@3 | EN Hit@1 | EN Hit@3 |
+| --- | --- | --- | --- | --- |
+| Keywords (BM25) | 59% | 78% | 0% | 0% |
+| Multilingual vectors | 85% | 98% | 32% | 88% |
+| Hybrid (both, RRF) | 85% | **100%** | 32% | **88%** |
+
+Keyword search cannot connect "When do I have to pay?" to "Zahlbar bis", so it finds nothing for English questions. The multilingual embeddings can. These numbers use the raw question as the query; the agent rewrites queries in German itself, which helps English questions further.
+
 ## Plan
 
 See [LEARNING_PLAN.md](LEARNING_PLAN.md).
