@@ -1,0 +1,59 @@
+# Runs on every push and pull request. Free: no API key and no model calls.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Tesseract OCR with the German language pack
+        run: sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr tesseract-ocr-deu
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Cache the embedding model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fastembed
+          key: fastembed-${{ hashFiles('dokument_assistent/embeddings.py', 'dokument_assistent/rerank.py') }}
+
+      - name: Unit tests
+        run: pytest -q
+
+      - name: Build the synthetic eval set (30 documents + scans)
+        run: python -m synth.generate --per-type 10
+
+      - name: Check the committed samples are up to date
+        run: |
+          python -m synth.generate --per-type 2 --out /tmp/samples --seed 7
+          diff samples/gold.jsonl /tmp/samples/gold.jsonl
+
+      - name: OCR eval (fails above 3% character errors or below 97% of evidence quotes read exactly)
+        run: python -m eval.ocr_eval --max-cer 0.03 --min-quote-recall 0.97 --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Retrieval eval (German and English questions; fails if hybrid Hit@3 drops below 85%)
+        run: python -m eval.retrieval_eval --min-hit3 0.85 --summary "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evals
+          path: eval/results/
+          if-no-files-found: ignore
