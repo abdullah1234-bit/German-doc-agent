@@ -57,8 +57,8 @@ def run(data: Path) -> dict:
             "rows": rows, "missed_quotes": misses}
 
 
-def summary_markdown(result: dict) -> str:
-    lines = ["## OCR eval (fake scans vs digital text)", "",
+def summary_markdown(result: dict, title: str = "") -> str:
+    lines = [f"## OCR eval (fake scans vs digital text){title}", "",
              f"- Documents: {result['documents']}",
              f"- Mean character error rate: **{result['mean_cer']:.2%}**",
              f"- Evidence quotes read word for word: **{result['quote_recall']:.1%}**", ""]
@@ -86,7 +86,7 @@ def main() -> None:
     result = run(args.data)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
-    md = summary_markdown(result)
+    md = summary_markdown(result, f": `{args.data}`" if args.data != SYNTH_DIR else "")
     print("\n" + md)
     if args.summary:
         with open(args.summary, "a", encoding="utf-8") as f:

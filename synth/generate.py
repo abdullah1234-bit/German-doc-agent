@@ -2,6 +2,7 @@
 
     python -m synth.generate                       # 10 of each type into data/synthetic
     python -m synth.generate --per-type 2 --out samples --seed 7
+    python -m synth.generate --hard --out data/synthetic_hard   # varied layouts, worse scans
 
 For every document it writes:
     <id>.pdf        a normal digital PDF (has a text layer)
@@ -56,7 +57,7 @@ def locate(pdf_bytes: bytes, quote: str) -> int:
     raise ValueError(f"Evidence quote not found in the PDF: {quote!r}")
 
 
-def gold_record(doc: SynthDoc, pdf_bytes: bytes) -> dict:
+def gold_record(doc: SynthDoc, pdf_bytes: bytes, hard: bool = False) -> dict:
     fields = {}
     for name, (value, quote) in doc.fields.items():
         fields[name] = {"value": value, "quote": quote, "page": locate(pdf_bytes, quote) if quote else None}
@@ -64,6 +65,7 @@ def gold_record(doc: SynthDoc, pdf_bytes: bytes) -> dict:
         pages = pdf.page_count
     return {
         "doc_id": doc.doc_id, "doc_type": doc.doc_type.value, "title": doc.title, "pages": pages,
+        **({"set": "hard"} if hard else {}),
         "files": {"digital": f"{doc.doc_id}.pdf", "scan": f"{doc.doc_id}_scan.pdf"},
         "fields": fields,
         "questions": [{"q": q.q, "lang": q.lang, "field": q.field, "answer": q.answer,
@@ -71,18 +73,18 @@ def gold_record(doc: SynthDoc, pdf_bytes: bytes) -> dict:
     }
 
 
-def generate(out: Path, per_type: int, seed: int, scans: bool = True) -> list[dict]:
+def generate(out: Path, per_type: int, seed: int, scans: bool = True, hard: bool = False) -> list[dict]:
     out.mkdir(parents=True, exist_ok=True)
     records = []
     for t_index, (doc_type, build) in enumerate(BUILDERS.items()):
         for i in range(per_type):
             doc_seed = seed * 100_000 + t_index * 1_000 + i
-            doc = build(f"{PREFIX[doc_type]}_{i + 1:03d}", doc_seed)
+            doc = build(f"{PREFIX[doc_type]}_{i + 1:03d}", doc_seed, hard=hard)
             pdf_bytes = render(doc)
             (out / f"{doc.doc_id}.pdf").write_bytes(pdf_bytes)
             if scans:
-                (out / f"{doc.doc_id}_scan.pdf").write_bytes(make_scan(pdf_bytes, doc_seed))
-            records.append(gold_record(doc, pdf_bytes))
+                (out / f"{doc.doc_id}_scan.pdf").write_bytes(make_scan(pdf_bytes, doc_seed, "hard" if hard else "normal"))
+            records.append(gold_record(doc, pdf_bytes, hard))
     with open(out / "gold.jsonl", "w", encoding="utf-8") as f:
         for rec in records:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
@@ -95,8 +97,9 @@ def main() -> None:
     ap.add_argument("--per-type", type=int, default=10)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--no-scans", action="store_true", help="skip the scanned versions (faster)")
+    ap.add_argument("--hard", action="store_true", help="the hard test set: varied wording and layouts, worse scans")
     args = ap.parse_args()
-    records = generate(args.out, args.per_type, args.seed, scans=not args.no_scans)
+    records = generate(args.out, args.per_type, args.seed, scans=not args.no_scans, hard=args.hard)
     print(f"Wrote {len(records)} documents and gold.jsonl to {args.out}")
 
 

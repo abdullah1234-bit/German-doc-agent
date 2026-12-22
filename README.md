@@ -63,20 +63,34 @@ The `samples/` folder has six ready-made fictional documents (two per type), eac
 
 The documents contain deliberate distractors, such as several dates and amounts, so extraction is tested properly.
 
+**Hard set** (`python -m synth.generate --hard --out data/synthetic_hard`): the standard set uses one layout per document type, so a model can score 100% on it. The hard set changes that. Each document picks its own wording and layout, the way real senders differ:
+
+- different labels: "Beleg-Nr.", "Endbetrag", "Zu zahlen", "MwSt. 19 %", "Az.", "Geschäftszeichen", "Unser Zeichen"
+- different formats: "EUR 1.234,56", "1.234,56 EUR", "3. März 2026", "03.03.26", "drei (3) Monaten", "zwei Jahre"
+- dates written as "Musterstadt, den 3. März 2026" instead of a "Datum:" field; long invoices that push totals to page 2; sender VAT ID and IBAN in a small three-column footer
+- traps: a Skonto offer with an earlier date and a smaller amount, warm vs. cold rent, tax assessed vs. tax still owed, "Ihr Zeichen" next to "Unser Zeichen"
+- worse scans: 150 dpi, up to 2.5° tilt, more blur and noise, stronger JPEG compression
+- reworded questions, such as "Wohin soll ich das Geld überweisen?" or "Which reference number should I quote when I reply?"
+
 ## How questions are answered
 
 An agent loop (written by hand, no framework) gives the model four tools: `list_documents`, `get_fields` (the validated fact sheet), `search_documents` (BM25 + multilingual embeddings, merged with Reciprocal Rank Fusion) and `add_to_date` (date arithmetic in code). It answers in the language of the question and cites every claim; citations point to document and page. The search index lives in memory for the session only, so no documents are stored.
 
 ## Results so far
 
-OCR on the 30 fake scans (`python -m eval.ocr_eval`, runs in CI on every push):
+OCR on the 30 fake scans of each set (`python -m eval.ocr_eval`, runs in CI on every push):
 
-| Metric | Value |
-| --- | --- |
-| Mean character error rate | 1.1% |
-| Answer-key sentences read word for word | 99.6% |
+| Metric | Standard scans | Hard scans |
+| --- | --- | --- |
+| Mean character error rate | 0.8% | 3.5% |
+| Answer-key sentences read word for word | 99.2% | 93.0% |
 
-Tesseract's default page layout mode split invoice tables into separate columns and had a 25-30% error rate on invoices. Reading each line straight across (`--psm 4`) fixed that.
+Two fixes got here:
+
+- Tesseract's default page layout mode split invoice tables into separate columns and had a 25-30% error rate on invoices. Reading each line straight across (`--psm 4`) fixed that.
+- On the hard scans, the mean error rate was first 14.2%, with 30-40% on some pages. The cause was tilt: reading straight across, a page tilted by 2° mixes neighbouring lines. The loader now straightens each page before OCR (deskew with a projection profile, about 0.2 s a page). That brought it down to 3.5%.
+
+What still fails on hard scans is the small grey footer text (8 pt at 150 dpi), where OCR misreads IBANs and VAT IDs. The IBAN checksum catches a misread IBAN, so the app shows a warning instead of a wrong IBAN.
 
 Search inside the right document (`python -m eval.retrieval_eval`, CI): does a top-k passage contain the answer to the test question? 59 German and 40 English questions.
 
