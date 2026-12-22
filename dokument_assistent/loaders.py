@@ -8,6 +8,11 @@ OCR with the German language pack.
 We keep the page number on everything, because citations point to pages.
 For OCR pages we also keep Tesseract's average word confidence (0-100), so
 the app can warn when a scan was hard to read.
+
+Before OCR, a tilted scan is straightened (deskew). With `--psm 4` Tesseract
+reads each line straight across, so a page tilted by 2 degrees makes it mix
+neighbouring lines: on the hard test set that alone caused 30-40% character
+errors on some pages, and under 1% after straightening.
 """
 from __future__ import annotations
 
@@ -16,6 +21,7 @@ import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import numpy as np
 import pymupdf
 from PIL import Image
 
@@ -29,6 +35,37 @@ OCR_LANG = "deu"       # German model; knows ä, ö, ü, ß. "deu+eng" also work
 # (3) splits tables into separate column blocks: on our invoices that raised the
 # character error rate from under 1% to 25-30% (eval/ocr_eval.py).
 OCR_CONFIG = "--psm 4"
+MAX_SKEW_DEG = 5.0     # search range for deskew; real scans are rarely tilted more
+
+
+def skew_angle(img: Image.Image, max_deg: float = MAX_SKEW_DEG) -> float:
+    """Estimate how many degrees to rotate a page so its text lines are level.
+
+    Idea (a "projection profile"): count the dark pixels in each row. When the
+    lines are level, rows are either full of ink or empty, so the counts vary a
+    lot; when tilted, ink smears across rows and the counts even out. We try
+    angles and keep the one with the largest variance: first in 0.25 degree
+    steps, then 0.05 around the best one. Runs on a small copy, ~0.2 s a page.
+    """
+    small = img.convert("L")
+    small.thumbnail((1000, 1000))
+    ink = Image.fromarray(((np.asarray(small) < 128) * 255).astype(np.uint8))
+
+    def score(angle: float) -> float:
+        rotated = np.asarray(ink.rotate(angle, resample=Image.NEAREST, fillcolor=0)) > 0
+        return float(np.var(rotated.sum(axis=1)))
+
+    coarse = max(np.arange(-max_deg, max_deg + 1e-9, 0.25), key=score)
+    fine = max(np.arange(coarse - 0.25, coarse + 0.25 + 1e-9, 0.05), key=score)
+    return round(float(fine), 2)
+
+
+def deskew(img: Image.Image, min_deg: float = 0.4) -> Image.Image:
+    """Rotate a page image so its text is level (no change if already level)."""
+    angle = skew_angle(img)
+    if abs(angle) < min_deg:
+        return img
+    return img.rotate(angle, resample=Image.BICUBIC, fillcolor=255)
 
 
 @dataclass
@@ -115,7 +152,7 @@ def load_pdf(source: str | Path | bytes, name: str | None = None, ocr: str = "au
                         "(macOS: brew install tesseract tesseract-lang).")
                 pix = page.get_pixmap(dpi=OCR_DPI, colorspace=pymupdf.csGRAY)
                 img = Image.open(io.BytesIO(pix.tobytes("png")))
-                raw, conf = ocr_image(img)
+                raw, conf = ocr_image(deskew(img))
                 doc.pages.append(Page(index + 1, fix_ocr_errors(clean_text(raw)), "ocr", conf))
             else:
                 doc.pages.append(Page(index + 1, clean_text(text), "text"))

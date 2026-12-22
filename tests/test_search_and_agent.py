@@ -135,3 +135,21 @@ def test_claude_loop_runs_tool_then_answers(ws):
     ans = agent.ask("Wie lange ist die Kündigungsfrist?")
     assert ans.text == "Drei Monate [1]." and ans.citations[0].page == 2
     assert agent.messages[2]["content"][0]["tool_use_id"] == "tu_1"
+
+
+def test_language_detection_and_reminder():
+    from dokument_assistent.agent import detect_language, user_turn
+    import json
+    from pathlib import Path
+    gold = [json.loads(l) for l in (Path(__file__).parent.parent / "samples" / "gold.jsonl").read_text().splitlines()]
+    for rec in gold:
+        for q in rec["questions"]:
+            assert detect_language(q["q"]) == q["lang"], q["q"]
+    assert user_turn("When is it due?").endswith("(Answer in English.)")
+
+
+def test_bad_citation_tags_are_removed(ws):
+    tb = ToolBox(ws)
+    tb.run("search_documents", {"query": "Kündigung"})
+    text, _ = tb.render_with_citations("Nicht enthalten [S1-S11]. Keine Gebühr [vt_001]. Frist [S1].")
+    assert text == "Nicht enthalten. Keine Gebühr. Frist [1]."

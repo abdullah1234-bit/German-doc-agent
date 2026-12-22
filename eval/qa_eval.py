@@ -21,7 +21,7 @@ from collections import defaultdict
 from datetime import date
 from pathlib import Path
 
-from dokument_assistent.agent import make_agent
+from dokument_assistent.agent import detect_language, make_agent
 from dokument_assistent.cleaning import normalize_ws
 from dokument_assistent.config import SYNTH_DIR
 from dokument_assistent.llm import make_llm, sleep_between_calls
@@ -111,7 +111,9 @@ def main() -> None:
                 kind = spec(DocType(rec["doc_type"]), q["field"]).kind
                 correct = is_correct(kind, q["answer"], text)
                 cited = any(c.page == q["page"] and c.doc_name == entry.doc.name for c in cits)
+            same_lang = detect_language(text) == q["lang"]
             rows.append({"doc_id": rec["doc_id"], "lang": q["lang"], "q": q["q"], "answerable": q["field"] is not None,
+                         "same_language": same_lang,
                          "expected": q["answer"], "answer": text, "correct": correct, "cited": cited, "tool_calls": calls})
             print(f"{rec['doc_id']} [{q['lang']}] {'OK ' if correct else 'BAD'} {q['q']}\n    -> {text[:160]!r}", flush=True)
             sleep_between_calls(args.delay)
@@ -126,6 +128,7 @@ def main() -> None:
          "answer_accuracy_de": rate([r for r in answerable if r["lang"] == "de"], "correct"),
          "answer_accuracy_en": rate([r for r in answerable if r["lang"] == "en"], "correct"),
          "citation_on_right_page": rate(answerable, "cited"),
+         "answered_in_question_language": rate(rows, "same_language"),
          "not_found_handled": rate([r for r in rows if not r["answerable"]], "correct"),
          "mean_tool_calls": round(sum(r["tool_calls"] for r in rows) / max(1, len(rows)), 2),
          "rows": rows}
@@ -137,6 +140,7 @@ def main() -> None:
         f"- Documents: {s['documents']}, questions: {s['questions']}",
         f"- Correct answers: **{pct(s['answer_accuracy'])}** (German {pct(s['answer_accuracy_de'])}, English {pct(s['answer_accuracy_en'])})",
         f"- Cited the right page: {pct(s['citation_on_right_page'])}",
+        f"- Answered in the language of the question: {pct(s['answered_in_question_language'])}",
         f"- Said \"not in the document\" when it isn't: {pct(s['not_found_handled'])}",
         f"- Tool calls per question: {s['mean_tool_calls']}", ""]) + "\n"
     print("\n" + md)

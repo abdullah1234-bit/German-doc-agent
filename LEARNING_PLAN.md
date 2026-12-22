@@ -49,4 +49,9 @@ The key idea: **the model finds, the code checks.**
 - Limits per session (documents, pages, questions) protect the free quota of a public demo.
 - `packages.txt` installs Tesseract on Streamlit Cloud; `DEPLOY.md` has the steps.
 - Try it: `streamlit run app.py`
+## After the first real model eval
+- Gemini scored 100% on extraction (520/520 fields) and Q&A (26/26) on the standard set. That says the test set is too easy, not that the agent is perfect.
+- Reading the answers still found bugs the score missed: English questions answered in German, and broken citation tags. Fixed, and the Q&A eval now scores answer language.
+- Hard set (`synth.generate --hard`): varied labels, formats, layouts, traps, and worse scans. Its first OCR run showed 14% character errors, mostly from tilt; deskew in `loaders.py` brought it to 3.5%.
+- Lesson: look at outputs, not just the score, and make the test set hard enough that the score can go down.
 ## Milestone 7: portfolio polish

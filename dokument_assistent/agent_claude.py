@@ -11,7 +11,7 @@ from typing import Callable
 import anthropic
 
 from . import config
-from .agent import MAX_STEPS, TOOLS, Answer, ToolBox, system_prompt, tool_result_text
+from .agent import MAX_STEPS, TOOLS, Answer, ToolBox, system_prompt, tool_result_text, user_turn
 from .workspace import Workspace
 
 CLAUDE_TOOLS = [{"name": t["name"], "description": t["description"], "input_schema": t["parameters"]} for t in TOOLS]
@@ -32,7 +32,7 @@ class ClaudeAgent:
 
     def ask(self, question: str, on_event: Callable[[dict], None] | None = None) -> Answer:
         answer = Answer("", [], [])
-        self.messages.append({"role": "user", "content": question})
+        self.messages.append({"role": "user", "content": user_turn(question)})
         for step in range(1, MAX_STEPS + 1):
             msg = self.client.messages.create(model=self.model, max_tokens=4096, system=system_prompt(self.today),
                                               tools=CLAUDE_TOOLS, messages=self.messages)

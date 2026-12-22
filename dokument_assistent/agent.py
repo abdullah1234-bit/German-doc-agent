@@ -68,8 +68,8 @@ How to work:
 - Never do date arithmetic yourself; use add_to_date.
 
 How to answer:
-- Answer in the language of the user's question (German or English). Quote German terms from the document where useful.
-- Every factual statement must cite its source label in square brackets right after it, e.g. "Die Frist endet am 26.03.2026 [S2]." Only cite labels that appeared in tool results.
+- Answer in the language of the user's question (German or English), even though the documents are German. Quote German terms from the document where useful.
+- Every factual statement must cite its source label in square brackets right after it, e.g. "Die Frist endet am 26.03.2026 [S2]." Only cite labels that appeared in tool results, one or more single labels like [S2][S5]; never ranges and never document ids.
 - If the documents do not contain the answer, say so clearly. Do not guess.
 - If a field has a validation warning, mention it.
 - For deadlines and legal questions, give the facts from the document and add one short sentence that this is not legal advice.
@@ -121,6 +121,34 @@ def add_to_date(start_date: str, amount: int, unit: str) -> date:
 
 
 LABEL = re.compile(r"\[(S\d+(?:\s*,\s*S\d+)*)\]")
+# Things that look like citations but are not labels we handed out: ranges ("[S1-S11]"),
+# or a document id in brackets ("[vt_001]"). They are removed from the answer.
+BAD_CITATION = re.compile(r"\s?\[(?:S\d+\s*[-–]\s*S?\d+|[a-z]{2,}_\d{2,})\]")
+
+_DE = set("der die das und ist nicht ich sie wie wann was welche welcher muss bis zum zur mein meine ein eine "
+          "ich wir habe hat gibt es für auf mit bezahlen zahlen frist vertrag rechnung brief".split())
+_EN = set("the and is not what when which who how do does did i my is are of to by for in this that have has "
+          "must pay invoice contract letter there any".split())
+
+
+def detect_language(text: str) -> str:
+    """'de' or 'en' from a word count. Umlauts and ß count as German."""
+    words = re.findall(r"[a-zäöüß]+", text.lower())
+    de = sum(w in _DE for w in words) + 2 * len(re.findall(r"[äöüß]", text.lower()))
+    en = sum(w in _EN for w in words)
+    return "en" if en > de else "de"
+
+
+def user_turn(question: str) -> str:
+    """The question plus a one-line reminder of the answer language.
+
+    The system prompt already says "answer in the language of the question",
+    but after reading German tool results the model sometimes drifted into
+    German for English questions (found by eval/qa_eval.py). Detecting the
+    language in code and repeating it with every question fixed that.
+    """
+    lang = "English" if detect_language(question) == "en" else "German"
+    return f"{question}\n\n(Answer in {lang}.)"
 
 
 class ToolBox:
@@ -195,6 +223,7 @@ class ToolBox:
             return "".join(f"[{n}]" for n in numbers)
 
         rendered = LABEL.sub(replace, text)
+        rendered = BAD_CITATION.sub("", rendered)
         rendered = re.sub(r"(\[\d+\])\s+(?=\[\d+\])", r"\1", rendered)
         rendered = re.sub(r"(\[(\d+)\])(\[\2\])+", r"\1", rendered)
         return rendered.strip(), list(by_page.values())

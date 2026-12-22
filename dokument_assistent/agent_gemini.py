@@ -14,7 +14,7 @@ from google import genai
 from google.genai import types
 
 from . import config
-from .agent import MAX_STEPS, TOOLS, Answer, ToolBox, system_prompt
+from .agent import MAX_STEPS, TOOLS, Answer, ToolBox, system_prompt, user_turn
 from .workspace import Workspace
 
 GEMINI_TOOLS = [types.Tool(function_declarations=[
@@ -44,7 +44,7 @@ class GeminiAgent:
             if on_event:
                 on_event(event)
 
-        self.contents.append(types.Content(role="user", parts=[types.Part.from_text(text=question)]))
+        self.contents.append(types.Content(role="user", parts=[types.Part.from_text(text=user_turn(question))]))
         cfg = types.GenerateContentConfig(
             system_instruction=system_prompt(self.today), tools=GEMINI_TOOLS, temperature=0,
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True))

@@ -21,6 +21,9 @@ on:
       model:
         description: Gemini model
         default: gemini-3.5-flash-lite
+      testset:
+        description: "standard, or hard (varied wording and layouts, worse scans)"
+        default: standard
 
 permissions:
   contents: read
@@ -61,21 +64,30 @@ jobs:
           path: ~/.cache/fastembed
           key: fastembed-${{ hashFiles('dokument_assistent/embeddings.py', 'dokument_assistent/rerank.py') }}
 
-      - run: python -m synth.generate --per-type 10
+      - name: Build the test set
+        run: |
+          if [ "${{ inputs.testset }}" = "hard" ]; then
+            python -m synth.generate --per-type 10 --hard --out data/synthetic_hard
+            echo "DATA=data/synthetic_hard" >> "$GITHUB_ENV"
+          else
+            python -m synth.generate --per-type 10
+            echo "DATA=data/synthetic" >> "$GITHUB_ENV"
+          fi
+          echo "## Test set: ${{ inputs.testset }}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Extraction eval
         if: inputs.eval == 'extraction' || inputs.eval == 'both'
         run: |
           LIMIT=""
           if [ -n "${{ inputs.limit }}" ]; then LIMIT="--limit ${{ inputs.limit }}"; fi
-          python -m eval.extraction_eval --variant "${{ inputs.variant }}" $LIMIT --delay 5 --summary "$GITHUB_STEP_SUMMARY"
+          python -m eval.extraction_eval --data "$DATA" --variant "${{ inputs.variant }}" $LIMIT --delay 5 --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Q&A eval
         if: inputs.eval == 'qa' || inputs.eval == 'both'
         run: |
           VARIANT="${{ inputs.variant }}"
           if [ "$VARIANT" = "both" ]; then VARIANT=digital; fi
-          python -m eval.qa_eval --variant "$VARIANT" --limit "${{ inputs.limit || '3' }}" --delay 5 --summary "$GITHUB_STEP_SUMMARY"
+          python -m eval.qa_eval --data "$DATA" --variant "$VARIANT" --limit "${{ inputs.limit || '3' }}" --delay 5 --summary "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         if: always()
