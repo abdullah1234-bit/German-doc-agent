@@ -75,6 +75,20 @@ def test_wrong_page_is_corrected_and_invented_quote_is_flagged():
     assert any("not found" in i.message for i in frist.issues)
 
 
+def test_missing_required_field_is_flagged_but_optional_is_not():
+    rec = next(r for r in GOLD if r["doc_type"] == "rechnung")
+    doc = load_pdf(SAMPLES / rec["files"]["digital"])
+
+    def without_iban(system, prompt, schema):
+        out = oracle(rec)(system, prompt, schema)
+        out["iban"] = {"value": None, "page": None, "quote": None}
+        return out
+
+    result = extract_fields(doc, FakeLLM(without_iban), today=date(2026, 1, 1))
+    assert any(i.level == "warning" and "Not found" in i.message for i in result.fields["iban"].issues)
+    assert not any("Not found" in i.message for i in result.fields["rechnungsnummer"].issues)
+
+
 def test_schema_lists_every_field_with_a_description():
     schema = response_schema(FIELDS[DocType.RECHNUNG])
     assert set(schema["required"]) == {f.name for f in FIELDS[DocType.RECHNUNG]}

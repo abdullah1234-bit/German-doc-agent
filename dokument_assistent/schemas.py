@@ -61,7 +61,8 @@ FIELDS: dict[DocType, list[FieldSpec]] = {
         FieldSpec("anbieter", Kind.TEXT, "Anbieter / Vermieter", "provider / landlord"),
         FieldSpec("kunde", Kind.TEXT, "Kunde / Mieter (Name)", "customer / tenant (name)"),
         FieldSpec("vertragsbeginn", Kind.DATE, "Vertragsbeginn", "start date"),
-        FieldSpec("mindestlaufzeit_monate", Kind.INT, "Mindestlaufzeit in Monaten", "minimum term in months"),
+        FieldSpec("mindestlaufzeit_monate", Kind.INT, "Mindestlaufzeit in Monaten", "minimum term in months",
+                  required=False),  # rentals usually run for an indefinite period
         FieldSpec("kuendigungsfrist_wert", Kind.INT, "Kündigungsfrist (Zahl)", "notice period (number)"),
         FieldSpec("kuendigungsfrist_einheit", Kind.UNIT, "Kündigungsfrist (Einheit)", "notice period (unit)"),
         FieldSpec("monatlicher_betrag", Kind.AMOUNT, "Monatlicher Betrag", "monthly amount"),

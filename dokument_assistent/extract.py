@@ -190,6 +190,10 @@ def extract_fields(doc: LoadedDocument, llm: LLM, doc_type: DocType | None = Non
         if issue.field in fields:
             fields[issue.field].issues.append(issue)
     missing = [s.label_de for s in specs if s.required and fields[s.name].value is None]
+    for s in specs:  # every document of this type has this field, so a gap needs a human look
+        if s.required and fields[s.name].value is None:
+            hint = " The scan may be hard to read here." if doc.used_ocr else ""
+            fields[s.name].issues.append(Issue(s.name, "warning", f"Not found, although this kind of document usually has it.{hint}"))
     if missing:
         issues.append(Issue(None, "info", "Not found: " + ", ".join(missing)))
     return ExtractionResult(doc.name, cls.doc_type, cls, fields, issues, reply.model,

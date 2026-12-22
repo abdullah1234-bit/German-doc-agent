@@ -92,6 +92,24 @@ Two fixes got here:
 
 What still fails on hard scans is the small grey footer text (8 pt at 150 dpi), where OCR misreads IBANs and VAT IDs. The IBAN checksum catches a misread IBAN, so the app shows a warning instead of a wrong IBAN.
 
+Field extraction with Gemini (`gemini-3.5-flash-lite`, free tier; Actions > Model eval). 30 documents per set, each as a digital PDF and as a scan:
+
+| Test set | Digital PDFs | Scans | Document type | Evidence page |
+| --- | --- | --- | --- | --- |
+| Standard | 100% | 100% | 100% | 100% |
+| Hard | 100% | 93.8% | 100% | 98.8% |
+
+On the hard set, every mistake came from scans, and 12 of the 16 were in the small footer (IBAN, VAT ID) that OCR misread. The validators flag them: an IBAN that fails its checksum is marked as an error, and a required field that was not found gets a warning asking for a human look.
+
+Questions with the agent (Model eval, Q&A, 6 digital documents per set):
+
+| Test set | Questions | Correct | Right page cited | Same language as question | "Not in the document" when true |
+| --- | --- | --- | --- | --- | --- |
+| Standard | 26 | 100% | 100% | (not measured yet) | 100% |
+| Hard | 30 | 100% | 100% | 100% | 100% |
+
+On the standard set, reading the answers showed English questions answered in German and broken citation tags, which the score did not catch. Both are fixed, and the eval now scores answer language.
+
 Search inside the right document (`python -m eval.retrieval_eval`, CI): does a top-k passage contain the answer to the test question? 59 German and 40 English questions.
 
 | Search mode | DE Hit@1 | DE Hit@3 | EN Hit@1 | EN Hit@3 |
