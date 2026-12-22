@@ -1,0 +1,23 @@
+# Reading PDFs and OCR
+pymupdf>=1.25        # text + positions from PDFs, renders pages to images for OCR
+pytesseract>=0.3     # Python wrapper for the Tesseract OCR program (installed separately, see README)
+pillow>=10
+rapidfuzz>=3.0      # fast edit distance for the OCR eval
+
+# Validation
+schwifty>=2024.1     # IBAN checksum and parsing
+
+# Search
+fastembed>=0.7       # multilingual embeddings (ONNX on CPU, no PyTorch)
+
+# Language models (Gemini is the default, Claude optional)
+google-genai>=1.0
+anthropic>=2.17
+
+# Synthetic test documents (fictional data only)
+faker==40.69.0       # pinned: a new Faker version can change the generated names, and with them the answer key
+reportlab>=4.2
+numpy>=1.26
+
+streamlit>=1.40
+pytest>=8.0
