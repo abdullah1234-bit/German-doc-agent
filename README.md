@@ -99,7 +99,7 @@ Field extraction with Gemini (`gemini-3.5-flash-lite`, free tier; Actions > Mode
 | Standard | 100% | 100% | 100% | 100% |
 | Hard | 100% | 93.8% | 100% | 98.8% |
 
-On the hard set, every mistake came from scans, and 12 of the 16 were in the small footer (IBAN, VAT ID) that OCR misread. The validators flag them: an IBAN that fails its checksum is marked as an error, and a required field that was not found gets a warning asking for a human look.
+On the hard set, every mistake came from scans, and 12 of the 16 were in the small footer (IBAN, VAT ID) that OCR misread. All 16 are flagged for a human look, so none of them reaches the user as a silent wrong value: an IBAN that fails its checksum is marked as an error, and a required field that was not found gets a warning. (Before that warning existed, 5 of the 16 went unflagged.)
 
 Questions with the agent (Model eval, Q&A, 6 digital documents per set):
 
